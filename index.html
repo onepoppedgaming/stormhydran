@@ -344,7 +344,7 @@ function voxMesh(list,s,mat){const key=(x,y,z)=>x+','+y+','+z;const set=new Set(
 function signTex(text,w=256,h=96,bg='#2a1a10',fg='#ffd36b'){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);
  const draw=()=>{const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='#8a5a2a';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);g.fillStyle=fg;g.font='700 '+Math.round(h*.46)+'px "Pixelify Sans",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+3);t.needsUpdate=true;};
  draw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);return t;}
-function sign(text,x,y,z,ry=0,w=2.2){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.38),new THREE.MeshBasicMaterial({map:signTex(text),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m;}
+function sign(text,x,y,z,ry=0,w=2.2){const g=new THREE.Group();const geo=new THREE.PlaneGeometry(w,w*.38),mat=new THREE.MeshBasicMaterial({map:signTex(text)});const f=new THREE.Mesh(geo,mat),k=new THREE.Mesh(geo,mat);k.rotation.y=Math.PI;g.add(f,k);g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);return g;}
 function hash(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);}
 function noise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return lerp(lerp(hash(xi,yi),hash(xi+1,yi),u),lerp(hash(xi,yi+1),hash(xi+1,yi+1),u),v);}
 
