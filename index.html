@@ -643,7 +643,7 @@ function updHUD(){$('sCoins').textContent=S.coins;$('sLvl').textContent=S.lvl;$(
  const mh=maxHp();$('hpB').firstChild.style.width=clamp(P.hp/mh*100,0,100)+'%';$('huB').firstChild.style.width=clamp(P.hunger,0,100)+'%';$('hpT').textContent='Hälsa '+Math.ceil(P.hp);$('huT').textContent='Mat '+Math.ceil(P.hunger);
  $('xpB').firstChild.style.width=Math.min(100,S.xp/xpNeed(S.lvl)*100)+'%';
  const ch=STORY[S.story.ch];const q=$('quest');
- if(ch){const s=ch.steps[S.story.step];q.innerHTML='<div class="qh">Kapitel '+(S.story.ch+1)+': '+esc(ch.t)+'</div><div class="qt">'+esc(s?s.t:'')+'</div>'+(S.bounties.length?'<div class="qb">Uppdragstavlan: '+S.bounties.filter(b=>bProg(b)>=b.n).length+'/'+S.bounties.length+' klara</div>':'');}
+ if(ch){const s=ch.steps[S.story.step];q.innerHTML='<div class="qh">Kapitel '+(S.story.ch+1)+': '+esc(ch.t)+'</div><div class="qt">'+esc(s?s.t:'')+'</div>'+(S.hydraWins===0?'<div class="qb">Hydramätaren: '+Math.min(S.hydraN||0,NEED)+'/'+NEED+'</div>':'')+(S.bounties.length?'<div class="qb">Uppdragstavlan: '+S.bounties.filter(b=>bProg(b)>=b.n).length+'/'+S.bounties.length+' klara</div>':'');}
  else q.innerHTML='<div class="qh">Du är en legend!</div><div class="qt">Alla kapitel klara. Jaga rekord och hjälp vänner.</div>';
  $('dynN').textContent=FIGHT.dyn;}
 
@@ -1085,10 +1085,10 @@ function getCtx(){if(game.state!=='play'||F.state!=='idle'||GR.state!=='idle'||W
   if(d2(p,BOARD)<1.9)return{k:'board',l:'Läs',pr:'Uppdragstavlan',at:V(BOARD.x,3.4,BOARD.z)};
   if(d2(p,GRILL)<2.1)return{k:'grill',l:'Laga',pr:'Laga mat vid elden',at:V(GRILL.x,2.6,GRILL.z)};
   if(d2(p,YARD)<2.4)return{k:'yard',l:'Varvet',pr:'Bygg båtar och drycker',at:V(YARD.x,3,YARD.z)};
+  if(d2(p,HORN)<2.4){const ready=S.hydraN>=NEED||S.hydraWins>0;return{k:'horn',l:ready?'Blås!':'Horn',pr:!ready?'Hydramätaren '+(S.hydraN||0)+'/'+NEED+' – fånga fler fiskar':isNight()?'Blås i hornet – väck Stormhydran':'Hydran vaknar bara på natten',at:V(HORN.x,3,HORN.z)};}
   if(S.boat&&d2(p,boat.pos)<4.5&&!P.aboard)return{k:'board_boat',l:'Ombord',pr:'Kliv ombord på '+BOATS[S.boat].n.toLowerCase(),at:boat.pos.clone().add(V(0,2.4,0))};
   if(d2(p,CABIN.door)<2.2)return isNight()?{k:'sleep',l:'Sov',pr:'Sov till morgonen',at:V(CABIN.door.x,3.2,CABIN.door.z)}:{k:'rest',l:'Vila',pr:'Vila till kvällen',at:V(CABIN.door.x,3.2,CABIN.door.z)};
   if(d2(p,CAT)<1.5)return{k:'cat',l:'Klappa',pr:'Klappa katten Morris',at:V(CAT.x,1.9,CAT.z)};
-  if(d2(p,HORN)<1.7&&(S.hydraN>=NEED||S.hydraWins>0))return{k:'horn',l:'Blås!',pr:isNight()?'Blås i hornet – väck Stormhydran':'Hydran vaknar bara på natten',at:V(HORN.x,3,HORN.z)};
   if(d2(p,HERMIT)<2.6)return{k:'hermit',l:'Prata',pr:'Fyrvaktaren Ingrid',at:V(HERMIT.x,3,HERMIT.z)};
   if(d2(p,{x:WRECK.x-2,z:WRECK.z+1.5})<2.2)return{k:'wreck',l:'Öppna',pr:S.f.wreckDay===S.day?'Kistan är tom idag':'Öppna vrakets kista',at:V(WRECK.x-2,2.6,WRECK.z+1.5)};
   const pt=nearest(PORTALS,1.8);if(pt)return{k:'portal',l:'Gå in',pr:pt.req()?pt.n:pt.n+' – '+pt.why,at:V(pt.x,9.8,pt.z),pt};
@@ -1103,7 +1103,7 @@ function doCtx(c){switch(c.k){
  case 'shop':S.f.gustav=1;shopCard('sell');checkStory();break;case 'board':boardCard();break;case 'grill':grillCard();break;case 'yard':yardCard();break;
  case 'board_boat':boardBoat();break;case 'land':leaveBoat();break;case 'sleep':sleep();break;case 'rest':{const fd=$('fade');fd.style.opacity=1;setTimeout(()=>{S.dayT=.47;P.hp=Math.min(maxHp(),P.hp+30);fd.style.opacity=0;toast('Kvällen kommer…','Snart är det natt');save();},800);break;}
  case 'cat':{const f=fishIds()[0];if(f){take(f);st('cat');addXP(10);pop('Morris åt en fisk!',V(CAT.x,2,CAT.z),'good');}else pop('Purr…',V(CAT.x,2,CAT.z),'good');hearts(V(CAT.x,1.5,CAT.z));sfx('meow');break;}
- case 'horn':if(!isNight()){hint('Hydran vaknar bara på natten. Sov eller vänta tills det mörknar.',3000);break;}st('horn');sfx('horn');shake(.5);ring(V(HORN.x,2.3,HORN.z),0xffa040,.3,6,1.2);hint('Hornet ekar över havet…',2000);checkStory();setTimeout(()=>{if(game.state==='play')hydraIntro();},1300);break;
+ case 'horn':if(!(S.hydraN>=NEED||S.hydraWins>0)){hint('Fånga '+(NEED-(S.hydraN||0))+' fiskar till här på ön för att fylla hydramätaren.',3000);break;}if(!isNight()){hint('Hydran vaknar bara på natten. Sov eller vänta tills det mörknar.',3000);break;}st('horn');sfx('horn');shake(.5);ring(V(HORN.x,2.3,HORN.z),0xffa040,.3,6,1.2);hint('Hornet ekar över havet…',2000);checkStory();setTimeout(()=>{if(game.state==='play')hydraIntro();},1300);break;
  case 'hermit':hermitCard();break;
  case 'wreck':if(S.f.wreckDay===S.day){hint('Kistan är tom. Kom tillbaka en annan dag!',2400);break;}S.f.wreckDay=S.day;S.f.wreck=1;{const c=Math.round(R(60,140));S.coins+=c;give('planka',6);give('rep',2);give('duk',2);if(Math.random()<.5)give('r_glitter',3);toast('Skatt!','+'+c+' mynt · plankor, rep och segelduk');sfx('win');burst(V(WRECK.x-2,2,WRECK.z+1.5),30,['#ffc04a','#fff'],5);}save();checkStory();break;
  case 'portal':if(!c.pt.req()){hint(c.pt.n+' är låst: '+c.pt.why+'.',2800);break;}enterRealm(c.pt.id);break;
